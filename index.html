@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trail Training</title>
+<meta name="theme-color" content="#14201d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Training">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#f6f4ef;--surface:#fff;--ink:#16201d;--muted:#5f6b66;--line:#dcd8cf;--accent:#0c7473;--accent-ink:#fff;--warn:#b45309;--good:#1f7a4a;--bad:#b42318;--chip:#eef2f0;--orange:#c2410c}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1513;--surface:#16201d;--ink:#eef2ef;--muted:#9fb0a9;--line:#2a3833;--accent:#4fcbc8;--accent-ink:#0e1513;--warn:#f0b84a;--good:#7ed68a;--bad:#ff8a80;--chip:#1d2a26;--orange:#ff9a6a}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 0;border-bottom:1px solid var(--line)}
+header h1{margin:0 0 8px;font-size:20px;display:flex;align-items:center;gap:8px}
+header h1 small{font-size:12px;font-weight:500;color:var(--muted)}
+.pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--muted)}
+.pill.on{background:var(--warn);color:#000}
+nav{display:flex;gap:4px}
+nav button{flex:1;border:0;background:none;color:var(--muted);font:600 15px inherit;font-family:inherit;padding:10px 4px;border-bottom:3px solid transparent;cursor:pointer}
+nav button[aria-current="true"]{color:var(--ink);border-color:var(--accent)}
+main{padding:14px 16px calc(110px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+.seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;gap:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;color:var(--ink);padding:8px;border-radius:8px;font:600 14px inherit;font-family:inherit}
+.seg button[aria-pressed="true"]{background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.card.next{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.card.race{border-color:var(--orange)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sp{flex:1}
+.date{font-weight:700}
+.muted{color:var(--muted);font-size:13.5px}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--chip)}
+.tag.good{background:var(--good);color:#fff}.tag.warn{background:var(--warn);color:#000}.tag.bad{background:var(--bad);color:#fff}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 8px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:600}
+input,select,textarea{font:16px inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;min-width:0}
+input[type=checkbox]{width:22px;height:22px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-top:10px}
+textarea{width:100%;min-height:44px;margin-top:8px;resize:vertical}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 14px;font:600 15px inherit;font-family:inherit;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.small{padding:6px 10px;font-size:13px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 12px;border-radius:99px;font:600 13px inherit;font-family:inherit}
+.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ex-name{font-weight:700}
+.sets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.sets input{width:62px;text-align:center}
+.check{display:flex;align-items:center;gap:8px;font-weight:600;margin-top:8px}
+#timer{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom));display:none}
+#timer.show{display:block}
+#timer .row{max-width:720px;margin:0 auto}
+#tcount{font:700 24px ui-monospace,Menlo,monospace;min-width:64px}
+#timer.done{background:var(--warn);color:#000}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;z-index:9;display:none}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:220px;overflow:auto}
+.empty{color:var(--muted);text-align:center;padding:24px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Training <small id="savedAt"></small><span class="sp"></span><span class="pill" id="unsynced">Synced</span></h1>
+  <nav>
+    <button data-tab="runs">Runs</button>
+    <button data-tab="strength">Strength</button>
+    <button data-tab="classes">Classes</button>
+    <button data-tab="sync">Sync</button>
+  </nav>
+</header>
+<main id="app"></main>
+<div id="timer"><div class="row"><span id="tcount">0:00</span><button class="btn small" data-rest="60">60 s</button><button class="btn small" data-rest="90">90 s</button><button class="btn small" data-rest="120">2 min</button><button class="btn small" id="tstop">Stop</button></div></div>
+<div id="toast"></div>
+<script>
+"use strict";
+var SEED = {"seedVersion": "2026-11-24", "settings": {"easyCeil": 140, "trigger": 150}, "runs": {"2026-11-06": {"date": "2026-11-06", "plan": "Before the rebuild", "status": "done", "km": 6.32, "min": 45.53, "hr": 138, "notes": "Trail run with Moose."}, "2026-11-08": {"date": "2026-11-08", "plan": "Before the rebuild", "status": "done", "km": 4.61, "min": 32.33, "hr": 124, "notes": "Trail run with Moose."}, "2026-11-11": {"date": "2026-11-11", "plan": "~30 min", "status": "done", "km": 5.02, "min": 35.86, "hr": 134, "notes": "Easy run with Moose."}, "2026-11-13": {"date": "2026-11-13", "plan": "~30 min", "status": "done", "km": 5.68, "min": 40.1, "hr": 137, "notes": "Easy run with Moose, strides."}, "2026-11-15": {"date": "2026-11-15", "plan": "~30 min", "status": "done", "km": 6.5, "min": 34.37, "hr": 166, "notes": "Two-part trail run, hard effort."}, "2026-11-18": {"date": "2026-11-18", "plan": "~30 min", "status": "done", "km": 4.5, "min": 31.43, "hr": 133, "notes": "Moved from Tuesday."}, "2026-11-19": {"date": "2026-11-19", "plan": "Extra", "status": "done", "km": 3, "min": 20.93, "hr": 144, "notes": "Extra jog after caffeine."}, "2026-11-20": {"date": "2026-11-20", "plan": "~30 min", "status": "done", "km": 5, "min": 37.15, "hr": 134, "notes": "Trail run with Moose."}, "2026-11-21": {"date": "2026-11-21", "plan": "5K race", "status": "done", "km": 5, "min": 26.2, "hr": 164, "notes": "5K race, about 26:12."}, "2026-11-22": {"date": "2026-11-22", "plan": "30–40 min", "status": "done", "km": 5, "min": 38.62, "hr": 143, "notes": "Trail with Moose (pulling him)."}, "2026-11-24": {"date": "2026-11-24", "plan": "35–40 min", "status": "", "notes": "4–6 strides of 20 sec"}, "2026-11-27": {"date": "2026-11-27", "plan": "40 min", "status": "", "notes": "4–6 strides of 20 sec"}, "2026-11-29": {"date": "2026-11-29", "plan": "50–60 min", "status": "", "notes": "Long run"}, "2026-12-01": {"date": "2026-12-01", "plan": "40–45 min", "status": "", "notes": "4–6 strides of 20 sec"}, "2026-12-04": {"date": "2026-12-04", "plan": "45 min", "status": "", "notes": "4–6 strides of 20 sec"}, "2026-12-06": {"date": "2026-12-06", "plan": "60–75 min", "status": "", "notes": "Long run"}, "2026-12-08": {"date": "2026-12-08", "plan": "40 min", "status": "", "notes": "Easy. Last run before travel."}, "2026-12-11": {"date": "2026-12-11", "plan": "30–40 min", "status": "", "notes": "Travel: easy, only if you can. Skip without guilt."}, "2026-12-13": {"date": "2026-12-13", "plan": "45–60 min", "status": "", "notes": "Travel: easy longer run if you find a route. Optional."}, "2026-12-15": {"date": "2026-12-15", "plan": "30–40 min", "status": "", "notes": "Travel: easy, only if you can. Skip without guilt."}, "2026-12-18": {"date": "2026-12-18", "plan": "30–40 min", "status": "", "notes": "Travel: easy, only if you can. Skip without guilt."}, "2026-12-20": {"date": "2026-12-20", "plan": "45–60 min", "status": "", "notes": "Travel: easy longer run if you find a route. Optional."}, "2026-12-22": {"date": "2026-12-22", "plan": "30–40 min", "status": "", "notes": "Travel: easy, only if you can. Skip without guilt."}, "2026-12-25": {"date": "2026-12-25", "plan": "30 min", "status": "", "notes": "Christmas: optional easy jog."}, "2026-12-27": {"date": "2026-12-27", "plan": "60 min", "status": "", "notes": "Long run, easy. Back from travel."}, "2026-12-29": {"date": "2026-12-29", "plan": "40 min", "status": "", "notes": "Easy, 4–6 strides of 20 sec."}, "2027-01-01": {"date": "2027-01-01", "plan": "40 min", "status": "", "notes": "Hills: 6 × 1 min uphill strong, walk down."}, "2027-01-03": {"date": "2027-01-03", "plan": "70 min", "status": "", "notes": "Long run, easy."}, "2027-01-05": {"date": "2027-01-05", "plan": "40 min", "status": "", "notes": "Easy, 4–6 strides of 20 sec."}, "2027-01-08": {"date": "2027-01-08", "plan": "40 min", "status": "", "notes": "Hills: 6 × 1 min uphill strong, walk down."}, "2027-01-10": {"date": "2027-01-10", "plan": "80 min", "status": "", "notes": "Long run, easy."}, "2027-01-12": {"date": "2027-01-12", "plan": "40 min", "status": "", "notes": "Easy, 4–6 strides of 20 sec."}, "2027-01-15": {"date": "2027-01-15", "plan": "40 min", "status": "", "notes": "Hills: 6 × 1 min uphill strong, walk down."}, "2027-01-17": {"date": "2027-01-17", "plan": "90 min", "status": "", "notes": "Long run, easy. First 90-minute run."}, "2027-01-19": {"date": "2027-01-19", "plan": "35 min", "status": "", "notes": "Cutback week: easy."}, "2027-01-22": {"date": "2027-01-22", "plan": "35 min", "status": "", "notes": "Cutback week: easy."}, "2027-01-24": {"date": "2027-01-24", "plan": "60 min", "status": "", "notes": "Long run, easy. Cutback week."}, "2027-01-26": {"date": "2027-01-26", "plan": "45–50 min", "status": "", "notes": "Easy, 4–6 strides."}, "2027-01-29": {"date": "2027-01-29", "plan": "45 min", "status": "", "notes": "Hills: 8 × 1 min uphill strong, walk down."}, "2027-01-31": {"date": "2027-01-31", "plan": "1:40", "status": "", "notes": "Long run, easy. Fuel every 30–40 min."}, "2027-02-02": {"date": "2027-02-02", "plan": "45–50 min", "status": "", "notes": "Easy, 4–6 strides."}, "2027-02-05": {"date": "2027-02-05", "plan": "45 min", "status": "", "notes": "Hills: 8 × 1 min uphill strong, walk down."}, "2027-02-07": {"date": "2027-02-07", "plan": "1:50", "status": "", "notes": "Long run, easy."}, "2027-02-09": {"date": "2027-02-09", "plan": "45–50 min", "status": "", "notes": "Easy, 4–6 strides."}, "2027-02-12": {"date": "2027-02-12", "plan": "45 min", "status": "", "notes": "Hills: 8 × 1 min uphill strong, walk down."}, "2027-02-14": {"date": "2027-02-14", "plan": "2:00", "status": "", "notes": "Long run, easy. First 2-hour run."}, "2027-02-16": {"date": "2027-02-16", "plan": "35 min", "status": "", "notes": "Cutback week: easy."}, "2027-02-19": {"date": "2027-02-19", "plan": "35 min", "status": "", "notes": "Cutback week: easy."}, "2027-02-21": {"date": "2027-02-21", "plan": "75 min", "status": "", "notes": "Long run, easy. Cutback week."}, "2027-02-23": {"date": "2027-02-23", "plan": "50–60 min", "status": "", "notes": "Easy."}, "2027-02-26": {"date": "2027-02-26", "plan": "50 min", "status": "", "notes": "20 min steady in the middle, under 150 bpm."}, "2027-02-28": {"date": "2027-02-28", "plan": "2:10", "status": "", "notes": "Long run, easy. Practise fuel from the start."}, "2027-03-02": {"date": "2027-03-02", "plan": "50–60 min", "status": "", "notes": "Easy."}, "2027-03-05": {"date": "2027-03-05", "plan": "50 min", "status": "", "notes": "20 min steady in the middle, under 150 bpm."}, "2027-03-07": {"date": "2027-03-07", "plan": "2:20", "status": "", "notes": "Long run, easy. Practise fuel."}, "2027-03-09": {"date": "2027-03-09", "plan": "50–60 min", "status": "", "notes": "Easy."}, "2027-03-12": {"date": "2027-03-12", "plan": "50 min", "status": "", "notes": "20 min steady in the middle, under 150 bpm."}, "2027-03-14": {"date": "2027-03-14", "plan": "2:30", "status": "", "notes": "Long run, easy. Hilliest trail you can find."}, "2027-03-16": {"date": "2027-03-16", "plan": "35 min", "status": "", "notes": "Cutback week: easy."}, "2027-03-19": {"date": "2027-03-19", "plan": "35 min", "status": "", "notes": "Cutback week: easy."}, "2027-03-21": {"date": "2027-03-21", "plan": "90 min", "status": "", "notes": "Long run, easy. Cutback week."}, "2027-03-23": {"date": "2027-03-23", "plan": "60 min", "status": "", "notes": "Easy."}, "2027-03-26": {"date": "2027-03-26", "plan": "50–60 min", "status": "", "notes": "Hills: 6 × 2 min uphill strong, walk down. Practise downhill form."}, "2027-03-28": {"date": "2027-03-28", "plan": "2:45", "status": "", "notes": "Long run, easy. Full race-day kit and fuel test."}, "2027-03-30": {"date": "2027-03-30", "plan": "60 min", "status": "", "notes": "Easy."}, "2027-04-02": {"date": "2027-04-02", "plan": "50–60 min", "status": "", "notes": "Hills: 6 × 2 min uphill strong, walk down. Practise downhill form."}, "2027-04-04": {"date": "2027-04-04", "plan": "75 min", "status": "", "notes": "Long run, easy. Lighter before Zion."}, "2027-04-06": {"date": "2027-04-06", "plan": "30–40 min", "status": "", "notes": "Easy, Zion week. 4 strides."}, "2027-04-09": {"date": "2027-04-09", "plan": "20 min", "status": "", "notes": "Shakeout the day before Zion, or rest if travelling."}, "2027-04-10": {"date": "2027-04-10", "plan": "Zion 30K", "status": "", "notes": "Tentative. Training day, not all-out. If no trip: 3:00 hilly long run on Apr 11."}, "2027-04-13": {"date": "2027-04-13", "plan": "30–40 min", "status": "", "notes": "Easy recovery."}, "2027-04-16": {"date": "2027-04-16", "plan": "30–40 min", "status": "", "notes": "Easy recovery."}, "2027-04-18": {"date": "2027-04-18", "plan": "60 min", "status": "", "notes": "Long run, easy. Recovery after Zion."}, "2027-04-20": {"date": "2027-04-20", "plan": "60 min", "status": "", "notes": "Easy."}, "2027-04-23": {"date": "2027-04-23", "plan": "50–60 min", "status": "", "notes": "Hills: 6 × 2 min uphill strong, walk down. Practise downhill form."}, "2027-04-25": {"date": "2027-04-25", "plan": "3:00", "status": "", "notes": "Long run, easy. Hills. Practise walking the steep climbs."}, "2027-04-27": {"date": "2027-04-27", "plan": "60 min", "status": "", "notes": "Easy."}, "2027-04-30": {"date": "2027-04-30", "plan": "50–60 min", "status": "", "notes": "Hills: 6 × 2 min uphill strong, walk down. Practise downhill form."}, "2027-05-02": {"date": "2027-05-02", "plan": "3:30", "status": "", "notes": "Peak long run, ideally on the Sulphur Springs loops. Rehearse race day exactly."}, "2027-05-04": {"date": "2027-05-04", "plan": "60 min", "status": "", "notes": "Easy."}, "2027-05-07": {"date": "2027-05-07", "plan": "50 min", "status": "", "notes": "Hills: 6 × 2 min uphill strong, walk down."}, "2027-05-09": {"date": "2027-05-09", "plan": "2:30", "status": "", "notes": "Long run, easy. Taper starts."}, "2027-05-11": {"date": "2027-05-11", "plan": "50 min", "status": "", "notes": "Easy."}, "2027-05-14": {"date": "2027-05-14", "plan": "45 min", "status": "", "notes": "Taper: 4 × 2 min uphill, walk down."}, "2027-05-16": {"date": "2027-05-16", "plan": "2:00", "status": "", "notes": "Long run, easy. Taper."}, "2027-05-18": {"date": "2027-05-18", "plan": "30–40 min", "status": "", "notes": "Taper: easy, 4 strides."}, "2027-05-21": {"date": "2027-05-21", "plan": "30 min", "status": "", "notes": "Easy shakeout."}, "2027-05-23": {"date": "2027-05-23", "plan": "60 min", "status": "", "notes": "Long run, easy. Taper."}, "2027-05-25": {"date": "2027-05-25", "plan": "30–40 min", "status": "", "notes": "Taper: easy, 4 strides."}, "2027-05-28": {"date": "2027-05-28", "plan": "20 min", "status": "", "notes": "Shakeout the day before the race, or rest."}, "2027-05-29": {"date": "2027-05-29", "plan": "Sulphur Springs 50K", "status": "", "notes": "RACE. Confirm the date (May 22 or 29). Drop bag at the start/finish."}}, "lifts": {"dayA": {"title": "Day A: Pull", "sub": "Wednesday morning", "items": [{"name": "One-arm row", "sets": 3, "reps": "10–12 per side", "unit": "lb", "start": 12, "notes": "Neutral grip, slow pull.", "focus": "Back", "last": "Nov 17: 15 lb", "key": "e01"}, {"name": "Goblet squat", "sets": 3, "reps": "10", "unit": "kg", "start": 16, "notes": "16 kg kettlebell (yellow at the gym).", "focus": "Legs", "last": "Nov 17: 16 kg", "key": "e02"}, {"name": "Dumbbell pullover", "sets": 3, "reps": "12", "unit": "lb", "start": 12, "notes": "Floor or bench.", "focus": "Lats", "last": "Nov 17: 15 lb", "key": "e03"}, {"name": "Reverse lunge", "sets": 3, "reps": "8 per leg", "unit": "lb", "start": 20, "notes": "", "focus": "Legs", "last": "Nov 17: 15 lb", "key": "e04"}, {"name": "Inverted row under a sturdy table", "sets": 3, "reps": "2 reps short of failure", "unit": "reps", "start": null, "notes": "Home option.", "focus": "Back", "last": "Nov 17 (pull-ups): 4 / 4 / 3", "alts": [{"key": "row", "label": "Inverted row", "name": "Inverted row under a sturdy table", "notes": "Home option."}, {"key": "pullup", "label": "Pull-up", "name": "Pull-up", "notes": "Band or slow negatives if full reps aren't there yet. Stop if either shoulder pinches."}], "key": "e05"}, {"name": "Hammer curl", "sets": 3, "reps": "12", "unit": "lb", "start": 12.5, "notes": "Per hand.", "focus": "Biceps", "last": "Nov 17: 10 lb", "key": "e06"}, {"name": "Hollow body hold", "sets": 3, "reps": "45 sec", "unit": "bw", "start": null, "notes": "Add 5 sec each session you finish all sets with good form, up to 60 sec.", "focus": "Core", "last": "Nov 17: 3 × 40 sec", "key": "e07"}], "order": 0}, "dayB": {"title": "Day B: Push", "sub": "Friday lunch", "items": [{"name": "Dumbbell floor press", "sets": 4, "reps": "10–12", "unit": "lb", "start": 20, "notes": "Per hand.", "focus": "Chest", "last": "Nov 21: 15 lb", "key": "e01"}, {"name": "Arnold press", "sets": 3, "reps": "10", "unit": "lb", "start": 10, "notes": "Skip until both shoulders are pain-free reaching overhead.", "focus": "Shoulders", "last": "Nov 21: 5 lb", "key": "e02"}, {"name": "Glute bridge", "sets": 3, "reps": "15", "unit": "bw", "start": null, "notes": "", "focus": "Legs", "key": "e03"}, {"name": "Chair or bench dip", "sets": 3, "reps": "10–15", "unit": "reps", "start": null, "notes": "", "focus": "Triceps", "last": "Nov 21: 15 / 15 / 15", "key": "e04"}, {"name": "Calf raise", "sets": 3, "reps": "15", "unit": "lb", "start": 20, "notes": "Dumbbell in each hand.", "focus": "Legs", "last": "Nov 21: 15 lb", "key": "e05"}, {"name": "Overhead triceps extension", "sets": 3, "reps": "12", "unit": "lb", "start": 15, "notes": "Goes overhead: skip while either shoulder is tight.", "focus": "Triceps", "last": "Nov 21: 15 lb", "key": "e06"}, {"name": "Close-grip push-up", "sets": 3, "reps": "2 reps short of failure", "unit": "reps", "start": null, "notes": "", "focus": "Chest", "last": "Nov 21: 10", "key": "e07"}, {"name": "Lying leg raise", "sets": 3, "reps": "12", "unit": "bw", "start": null, "notes": "", "focus": "Core", "key": "e08"}], "order": 1}, "dayC": {"title": "Day C: Power", "sub": "Sunday, upper body only", "items": [{"name": "Renegade row", "sets": 3, "reps": "8 per side", "unit": "lb", "start": 15, "notes": "Per hand. Superset with push-ups.", "focus": "Back", "last": "Nov 22: 15 lb", "key": "e01"}, {"name": "Push-up", "sets": 3, "reps": "5", "unit": "reps", "start": null, "notes": "Regular push-ups for now (shoulders).", "focus": "Chest", "last": "Nov 22: 5 / 5 / 5", "key": "e02"}, {"name": "Bulgarian split squat", "sets": 3, "reps": "8 per leg", "unit": "lb", "start": 12, "notes": "12 kg kettlebell at your chest, or 10–15 lb per hand. Skip after the long run.", "focus": "Legs", "last": "Nov 22: 12 lb", "key": "e03"}, {"name": "Hollow rock", "sets": 3, "reps": "15", "unit": "bw", "start": null, "notes": "", "focus": "Core", "key": "e04"}], "order": 2}, "trail": {"title": "Trail legs", "sub": "Leg pairings for downhill and late-race strength", "items": [{"name": "Bulgarian split squat, 3 sec down", "sets": 2, "reps": "8 per leg", "unit": "kg", "start": 12, "notes": "Kettlebell at your chest.", "focus": "Wed", "key": "e01"}, {"name": "Single-leg Romanian deadlift", "sets": 2, "reps": "8 per leg", "unit": "lb", "start": 20, "notes": "Soft knee.", "focus": "Wed", "last": "Nov 8: 20 lb", "key": "e02"}, {"name": "Step-down off a stair, 3–4 sec down", "sets": 2, "reps": "8 per leg", "unit": "bw", "start": null, "notes": "Downhill durability.", "focus": "Fri", "key": "e03"}, {"name": "Single-leg calf raise, straight knee", "sets": 2, "reps": "12", "unit": "bw", "start": null, "notes": "", "focus": "Fri", "key": "e04"}, {"name": "Single-leg calf raise, bent knee", "sets": 2, "reps": "15", "unit": "bw", "start": null, "notes": "", "focus": "Fri", "key": "e05"}, {"name": "Tibialis raise against a wall", "sets": 2, "reps": "15", "unit": "bw", "start": null, "notes": "Protects your shins on descents.", "focus": "Fri", "key": "e06"}, {"name": "Calf raise", "sets": 3, "reps": "15", "unit": "lb", "start": 20, "notes": "Or skip after the long run.", "focus": "Sun", "key": "e07"}], "order": 3}, "travel": {"title": "Travel block", "sub": "Bodyweight, 2–3 short sessions a week", "items": [{"name": "Push-up", "sets": 3, "reps": "2 reps short of failure", "unit": "reps", "start": null, "notes": "", "focus": "", "key": "e01"}, {"name": "Chair dip", "sets": 3, "reps": "10–15", "unit": "reps", "start": null, "notes": "", "focus": "", "key": "e02"}, {"name": "Table row", "sets": 3, "reps": "8–12", "unit": "reps", "start": null, "notes": "", "focus": "", "key": "e03"}, {"name": "Hollow body hold", "sets": 3, "reps": "45 sec", "unit": "bw", "start": null, "notes": "", "focus": "", "key": "e04"}, {"name": "Squat", "sets": 3, "reps": "15", "unit": "bw", "start": null, "notes": "", "focus": "", "key": "e05"}, {"name": "Lunge", "sets": 3, "reps": "15", "unit": "bw", "start": null, "notes": "", "focus": "", "key": "e06"}], "order": 4}, "tv": {"title": "TV workout", "sub": "Easy to medium effort, 2 rounds", "items": [{"name": "Goblet squat", "sets": 2, "reps": "12", "unit": "lb", "start": 12, "notes": "", "focus": "", "key": "e01"}, {"name": "Sit-up", "sets": 2, "reps": "15", "unit": "bw", "start": null, "notes": "", "focus": "", "key": "e02"}, {"name": "Reverse lunge", "sets": 2, "reps": "8 per leg", "unit": "lb", "start": 12, "notes": "", "focus": "", "key": "e03"}, {"name": "Hammer curl", "sets": 2, "reps": "12", "unit": "lb", "start": 5, "notes": "", "focus": "", "key": "e04"}, {"name": "Bent-over row", "sets": 2, "reps": "12 per side", "unit": "lb", "start": 12, "notes": "Shoulders down and back, neutral grip.", "focus": "", "key": "e05"}, {"name": "Lateral raise", "sets": 2, "reps": "10", "unit": "lb", "start": 5, "notes": "Only to shoulder height. Skip if either shoulder twinges.", "focus": "", "key": "e06"}, {"name": "Hollow body hold", "sets": 2, "reps": "45 sec", "unit": "bw", "start": null, "notes": "", "focus": "", "key": "e07"}, {"name": "Lying leg raise", "sets": 2, "reps": "12", "unit": "bw", "start": null, "notes": "", "focus": "", "key": "e08"}, {"name": "Glute bridge", "sets": 2, "reps": "15", "unit": "bw", "start": null, "notes": "", "focus": "", "key": "e09"}], "order": 5}, "park": {"title": "Park day", "sub": "Outdoor bars and benches, when the park opens", "items": [{"name": "Strict pull-up", "sets": 5, "reps": "3", "unit": "reps", "start": null, "notes": "", "focus": "", "key": "e01"}, {"name": "Step-up on a bench", "sets": 2, "reps": "10 per leg", "unit": "bw", "start": null, "notes": "", "focus": "", "key": "e02"}, {"name": "Slow negative", "sets": 3, "reps": "3", "unit": "reps", "start": null, "notes": "5 seconds to lower.", "focus": "", "key": "e03"}, {"name": "Inverted row on the low bar", "sets": 3, "reps": "8–10", "unit": "reps", "start": null, "notes": "", "focus": "", "key": "e04"}, {"name": "Bulgarian split squat, back foot on a bench", "sets": 2, "reps": "8 per leg", "unit": "bw", "start": null, "notes": "", "focus": "", "key": "e05"}, {"name": "Dip: straight bar or bench", "sets": 3, "reps": "6–10", "unit": "reps", "start": null, "notes": "", "focus": "", "key": "e06"}, {"name": "Dead hang or ring hang", "sets": 3, "reps": "20–30 sec", "unit": "bw", "start": null, "notes": "", "focus": "", "key": "e07"}, {"name": "Hanging knee raise", "sets": 3, "reps": "10", "unit": "reps", "start": null, "notes": "", "focus": "", "key": "e08"}], "order": 6}}};
+var KEY = "aliciaTraining.v1";
+var $ = function(s){return document.querySelector(s)};
+function p2(n){return (n<10?"0":"")+n}
+function todayISO(){var d=new Date();return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function dobj(iso){var a=iso.split("-").map(Number);return new Date(a[0],a[1]-1,a[2])}
+function fmtDate(iso){var d=dobj(iso);return DOW[d.getDay()]+" "+MON[d.getMonth()]+" "+d.getDate()}
+function fmtDur(m){if(m==null||m==="")return "";var s=Math.round(m*60),h=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;return h?h+":"+p2(mm)+":"+p2(ss):mm+":"+p2(ss)}
+function parseDur(t){t=String(t||"").trim();if(!t)return null;var a=t.split(":").map(Number);if(a.some(isNaN))return undefined;if(a.length===1)return a[0];if(a.length===2)return a[0]+a[1]/60;if(a.length===3)return a[0]*60+a[1]+a[2]/60;return undefined}
+function fmtPace(m){var s=Math.round(m*60);return Math.floor(s/60)+":"+p2(s%60)}
+function toast(t){var e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display="none"},2200)}
+
+/* ---------- storage ---------- */
+var S;
+function load(){
+  try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}
+  if(!S){S={seedVersion:SEED.seedVersion,settings:SEED.settings,runs:SEED.runs,lifts:SEED.lifts,liftLogs:{},sessions:{},dirty:{},savedAt:null,lastExport:null}}
+  S.liftLogs=S.liftLogs||{};S.sessions=S.sessions||{};S.dirty=S.dirty||{};
+}
+function save(){S.savedAt=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Could not save on this device")}header()}
+function mark(path){S.dirty[path]=1}
+function dirtyCount(){return Object.keys(S.dirty).length}
+
+/* ---------- ui state ---------- */
+var ui={tab:"runs",runView:"todo",showAll:false,block:"dayA",date:todayISO(),classDate:todayISO()};
+function header(){
+  var n=dirtyCount(),u=$("#unsynced");u.textContent=n?n+" to sync":"Synced";u.className="pill"+(n?" on":"");
+  $("#savedAt").textContent=S.savedAt?"saved "+new Date(S.savedAt).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):"";
+  document.querySelectorAll("nav button").forEach(function(b){b.setAttribute("aria-current",b.dataset.tab===ui.tab)});
+  $("#timer").classList.toggle("show",ui.tab==="strength");
+}
+function render(){
+  header();
+  var h=ui.tab==="runs"?vRuns():ui.tab==="strength"?vStrength():ui.tab==="classes"?vClasses():vSync();
+  $("#app").innerHTML=h;
+}
+function editing(){var a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&a.type!=="checkbox"}
+
+/* ---------- runs ---------- */
+function hrTag(r){if(r.status!=="done"||!r.hr)return "";var s=S.settings;
+  if(r.hr>s.trigger)return '<span class="tag bad">Over '+s.trigger+'</span>';
+  if(r.hr>s.easyCeil)return '<span class="tag warn">Above easy</span>';
+  return '<span class="tag good">Easy</span>'}
+function isRace(r){return /race|50K|30K/i.test(r.plan||"")}
+function runCard(r,next){
+  var id=r.date,pace=r.min&&r.km?fmtPace(r.min/r.km)+"/km":"";
+  var h='<div class="card'+(next?" next":"")+(isRace(r)?" race":"")+'"><div class="row"><span class="date">'+fmtDate(r.date)+'</span>'+(next?'<span class="tag">Next run</span>':"")+'<span class="sp"></span>'+hrTag(r)+
+    '<select data-run="'+id+'" data-f="status" aria-label="Status"><option value=""'+(r.status?"":" selected")+'>Planned</option><option value="done"'+(r.status==="done"?" selected":"")+'>Done</option><option value="skipped"'+(r.status==="skipped"?" selected":"")+'>Skipped</option></select></div>';
+  h+='<div class="muted">'+esc(r.plan)+(r.notes?" · "+esc(r.notes):"")+'</div>';
+  h+='<div class="grid"><label class="f">Time<input inputmode="numeric" placeholder="mm:ss" data-run="'+id+'" data-f="min" data-t="dur" value="'+esc(fmtDur(r.min))+'"></label>'+
+     '<label class="f">km<input type="number" step="any" inputmode="decimal" data-run="'+id+'" data-f="km" data-t="num" value="'+esc(r.km==null?"":r.km)+'"></label>'+
+     '<label class="f">Avg HR<input type="number" inputmode="numeric" data-run="'+id+'" data-f="hr" data-t="num" value="'+esc(r.hr==null?"":r.hr)+'"></label>'+
+     '<label class="f">Pace<span id="pace-'+id+'" style="padding:9px 0;font-weight:700;color:var(--ink)">'+(pace||"–")+'</span></label>'+
+     '<label class="f">Sugar start<input type="number" step="any" inputmode="decimal" data-run="'+id+'" data-f="bgStart" data-t="num" value="'+esc(r.bgStart==null?"":r.bgStart)+'"></label>'+
+     '<label class="f">Sugar end<input type="number" step="any" inputmode="decimal" data-run="'+id+'" data-f="bgEnd" data-t="num" value="'+esc(r.bgEnd==null?"":r.bgEnd)+'"></label></div>';
+  h+='<textarea placeholder="How it felt, Moose, food, lows..." data-run="'+id+'" data-f="myNotes">'+esc(r.myNotes||"")+'</textarea></div>';
+  return h;
+}
+function vRuns(){
+  var t=todayISO(),all=Object.keys(S.runs).sort().map(function(k){return S.runs[k]});
+  var h='<div class="seg" role="group" aria-label="Show runs">'+[["todo","To do"],["done","Done"],["all","All"]].map(function(x){return '<button data-rv="'+x[0]+'" aria-pressed="'+(ui.runView===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
+  if(ui.runView==="todo"){
+    var missed=all.filter(function(r){return !r.status&&r.date<t});
+    var up=all.filter(function(r){return !r.status&&r.date>=t});
+    if(missed.length){h+='<h2>Needs logging</h2>'+missed.map(function(r){return runCard(r)}).join("")}
+    var limit=new Date();limit.setDate(limit.getDate()+14);var lim=limit.getFullYear()+"-"+p2(limit.getMonth()+1)+"-"+p2(limit.getDate());
+    var shown=ui.showAll?up:up.filter(function(r){return r.date<=lim});
+    h+='<h2>Coming up</h2>'+(shown.length?shown.map(function(r,i){return runCard(r,i===0)}).join(""):'<div class="empty">Nothing planned in the next 2 weeks.</div>');
+    if(up.length>shown.length)h+='<button class="btn" data-more="1" style="width:100%">Show the rest of the plan ('+(up.length-shown.length)+' more)</button>';
+    else if(ui.showAll)h+='<button class="btn" data-more="0" style="width:100%">Show only the next 2 weeks</button>';
+  }else if(ui.runView==="done"){
+    var d=all.filter(function(r){return r.status}).reverse(),dn=d.filter(function(r){return r.status==="done"});
+    var km=dn.reduce(function(a,r){return a+(Number(r.km)||0)},0),mn=dn.reduce(function(a,r){return a+(Number(r.min)||0)},0);
+    h+='<div class="card"><b>'+dn.length+' runs</b> · '+km.toFixed(2)+' km · '+fmtDur(mn)+'</div>';
+    h+=d.map(function(r){return runCard(r)}).join("")||'<div class="empty">No runs logged yet.</div>';
+  }else{h+=all.map(function(r){return runCard(r)}).join("")}
+  h+='<h2>Add a run</h2><div class="card row"><input type="date" id="newRunDate" value="'+t+'"><button class="btn primary" data-addrun="1">Add extra run</button></div>';
+  return h;
+}
+
+/* ---------- strength ---------- */
+function ll(bk,key){var b=S.liftLogs[bk]||(S.liftLogs[bk]={});return b[key]||(b[key]={})}
+function vStrength(){
+  var keys=Object.keys(S.lifts).sort(function(a,b){return S.lifts[a].order-S.lifts[b].order});
+  if(keys.indexOf(ui.block)<0)ui.block=keys[0];
+  var blk=S.lifts[ui.block],date=ui.date;
+  var h='<div class="chips">'+keys.map(function(k){return '<button data-block="'+k+'" aria-pressed="'+(k===ui.block)+'">'+esc(S.lifts[k].title)+'</button>'}).join("")+'</div>';
+  h+='<div class="card row"><label class="f" style="flex:1">Logging for<input type="date" id="liftDate" value="'+date+'"></label><span class="muted" style="flex:2">'+esc(blk.sub||"")+'. Finish each set with about 2 reps left.</span></div>';
+  blk.items.forEach(function(e){
+    var L=ll(ui.block,e.key),day=(L[date]||{});
+    var alt=null;if(e.alts){var ak=day.variant||L._lastVariant||e.alts[0].key;alt=e.alts.filter(function(a){return a.key===ak})[0]||e.alts[0]}
+    var name=alt?alt.name:e.name,notes=alt?alt.notes:e.notes;
+    h+='<div class="card"><div class="row"><span class="ex-name">'+esc(name)+'</span><span class="sp"></span><span class="muted">'+esc(e.sets)+' × '+esc(e.reps)+(e.start!=null?" · start "+esc(e.start)+" "+esc(e.unit):"")+'</span></div>';
+    if(e.alts)h+='<div class="chips" style="margin:8px 0 0">'+e.alts.map(function(a){return '<button data-alt="'+a.key+'" data-ex="'+e.key+'" aria-pressed="'+(a.key===alt.key)+'">'+esc(a.label)+'</button>'}).join("")+'</div>';
+    if(notes||e.last)h+='<div class="muted" style="margin-top:4px">'+esc(notes||"")+(e.last?(notes?" · ":"")+"Last: "+esc(e.last):"")+'</div>';
+    if(e.unit==="lb"||e.unit==="kg")h+='<div class="row" style="margin-top:8px"><label class="f">Weight ('+e.unit+')<input type="number" step="any" inputmode="decimal" style="width:110px" placeholder="'+esc(e.start==null?"":e.start)+'" data-ex="'+e.key+'" data-f="w" value="'+esc(day.w==null?"":day.w)+'"></label></div>';
+    var n=parseInt(e.sets,10)||3;
+    h+='<div class="sets">';for(var i=1;i<=n;i++)h+='<label class="f">Set '+i+'<input type="number" inputmode="numeric" placeholder="'+(e.unit==="bw"?"sec/reps":"reps")+'" data-ex="'+e.key+'" data-f="s'+i+'" value="'+esc(day["s"+i]==null?"":day["s"+i])+'"></label>';h+='</div>';
+    h+='<label class="check"><input type="checkbox" data-ex="'+e.key+'" data-f="done"'+(day.done?" checked":"")+'> Done</label></div>';
+  });
+  return h;
+}
+
+/* ---------- classes ---------- */
+function vClasses(){
+  var d=ui.classDate,s=S.sessions[d]||{};
+  var h='<div class="card"><label class="f">Date<input type="date" id="classDate" value="'+d+'"></label>'+
+    '<label class="check"><input type="checkbox" data-ses="bjj"'+(s.bjj?" checked":"")+'> Jiu-jitsu</label>'+
+    '<label class="check"><input type="checkbox" data-ses="muaythai"'+(s.muaythai?" checked":"")+'> Muay Thai</label>'+
+    '<label class="check"><input type="checkbox" data-ses="hike"'+(s.hike?" checked":"")+'> Hike</label>'+
+    '<div class="grid"><label class="f">Hike km<input type="number" step="any" inputmode="decimal" data-ses="hikeKm" data-t="num" value="'+esc(s.hikeKm==null?"":s.hikeKm)+'"></label>'+
+    '<label class="f">Hike time<input inputmode="numeric" placeholder="h:mm:ss" data-ses="hikeMin" data-t="dur" value="'+esc(fmtDur(s.hikeMin))+'"></label></div>'+
+    '<textarea placeholder="Class notes, blood sugar, how it felt" data-ses="note">'+esc(s.note||"")+'</textarea></div>';
+  var ks=Object.keys(S.sessions).sort().reverse().slice(0,10);
+  if(ks.length){h+='<h2>Recent</h2>'+ks.map(function(k){var x=S.sessions[k],t=[];if(x.bjj)t.push("Jiu-jitsu");if(x.muaythai)t.push("Muay Thai");if(x.hike)t.push("Hike"+(x.hikeKm?" "+x.hikeKm+" km":""));return '<div class="card row"><span class="date">'+fmtDate(k)+'</span><span class="muted">'+esc(t.join(", ")||"–")+'</span></div>'}).join("")}
+  return h;
+}
+
+/* ---------- sync ---------- */
+function buildExport(){
+  var out={app:"alicia-offline-tracker",exportedAt:new Date().toISOString(),runs:{},lifts:{},sessions:{}};
+  Object.keys(S.dirty).forEach(function(p){
+    var a=p.split("|");
+    if(a[0]==="run"&&S.runs[a[1]]){var r=S.runs[a[1]];out.runs[a[1]]={status:r.status||"",km:r.km==null?null:r.km,min:r.min==null?null:r.min,hr:r.hr==null?null:r.hr,bgStart:r.bgStart,bgEnd:r.bgEnd,notes:r.myNotes||"",plan:r.plan}}
+    if(a[0]==="lift"){var bk=a[1],key=a[2],d=a[3],e=(S.lifts[bk]||{items:[]}).items.filter(function(x){return x.key===key})[0];if(!e)return;
+      var day=ll(bk,key)[d]||{};var alt=e.alts&&day.variant?e.alts.filter(function(x){return x.key===day.variant})[0]:null;
+      var o=(out.lifts[bk]||(out.lifts[bk]={title:S.lifts[bk].title,entries:[]}));
+      var reps=[];for(var i=1;i<=12;i++)if(day["s"+i]!=null)reps.push(day["s"+i]);
+      o.entries.push({date:d,exercise:alt?alt.name:e.name,weight:day.w==null?null:day.w,unit:e.unit,reps:reps,done:!!day.done})}
+    if(a[0]==="ses"&&S.sessions[a[1]])out.sessions[a[1]]=S.sessions[a[1]];
+  });
+  return out;
+}
+function vSync(){
+  var n=dirtyCount(),ex=JSON.stringify(buildExport());
+  var h='<div class="card"><b>'+(n?n+" changes not sent to Claude yet":"Everything is synced")+'</b><div class="muted" style="margin-top:4px">This app saves on your phone only. To get your logs into your main tracker, send them to Claude, then tap "I sent it". Do this at least once a week.</div>'+
+    (S.lastExport?'<div class="muted" style="margin-top:4px">Last sent: '+new Date(S.lastExport).toLocaleString()+'</div>':"")+
+    '<div class="row" style="margin-top:10px"><button class="btn primary" data-share="1"'+(n?"":" disabled")+'>Share to Claude</button><button class="btn" data-copy="1"'+(n?"":" disabled")+'>Copy</button><button class="btn" data-sent="1"'+(n?"":" disabled")+'>I sent it</button></div>'+
+    (n?'<pre>'+esc(ex)+'</pre>':"")+'</div>';
+  h+='<h2>Update the plan from Claude</h2><div class="card"><div class="muted">When Claude gives you a plan update, paste it here. Your unsent logs are kept.</div><textarea id="importBox" placeholder="Paste plan update"></textarea><button class="btn" data-import="1" style="margin-top:8px">Update plan</button></div>';
+  h+='<h2>Heart rate</h2><div class="card grid"><label class="f">Easy ceiling<input type="number" data-set="easyCeil" value="'+S.settings.easyCeil+'"></label><label class="f">Slow-down trigger<input type="number" data-set="trigger" value="'+S.settings.trigger+'"></label></div>';
+  h+='<div class="muted" style="margin-top:12px">Plan version '+esc(S.seedVersion)+'. Works with no signal once installed.</div>';
+  return h;
+}
+
+/* ---------- events ---------- */
+document.addEventListener("change",function(ev){
+  var t=ev.target,d=t.dataset;
+  if(t.id==="liftDate"){ui.date=t.value||todayISO();render();return}
+  if(t.id==="classDate"){ui.classDate=t.value||todayISO();render();return}
+  function val(){var v=t.type==="checkbox"?(t.checked?1:null):t.value;if(d.t==="num"){v=String(v).trim()===""?null:Number(v);if(isNaN(v)){toast("Enter a number");return undefined}}if(d.t==="dur"){v=parseDur(v);if(v===undefined){toast("Use mm:ss, like 35:52");return undefined}}return v}
+  if(d.run){var v=val();if(v===undefined)return;var r=S.runs[d.run];r[d.f]=v;if((d.f==="min"||d.f==="km")&&v!=null&&!r.status){r.status="done";var sl=document.querySelector('select[data-run="'+d.run+'"]');if(sl)sl.value="done"}
+    mark("run|"+d.run);save();
+    if(d.f==="status"){render();return}
+    var pe=document.getElementById("pace-"+d.run);if(pe)pe.textContent=r.min&&r.km?fmtPace(r.min/r.km)+"/km":"–";return}
+  if(d.ex&&d.f){var v2=val();if(v2===undefined)return;if(d.f==="w"||/^s\d+$/.test(d.f)){v2=String(t.value).trim()===""?null:Number(t.value)}if(d.f==="done")v2=t.checked;var L=ll(ui.block,d.ex),day=L[ui.date]||(L[ui.date]={});day[d.f]=v2;mark("lift|"+ui.block+"|"+d.ex+"|"+ui.date);save();return}
+  if(d.ses){var v3=val();if(v3===undefined)return;var s=S.sessions[ui.classDate]||(S.sessions[ui.classDate]={});s[d.ses]=v3;mark("ses|"+ui.classDate);save();if(t.type==="checkbox")render();return}
+  if(d.set){S.settings[d.set]=Number(t.value)||S.settings[d.set];save();return}
+});
+document.addEventListener("click",function(ev){
+  var b=ev.target.closest("button");if(!b)return;var d=b.dataset;
+  if(d.tab){ui.tab=d.tab;render();window.scrollTo(0,0);return}
+  if(d.rv){ui.runView=d.rv;render();return}
+  if(d.more){ui.showAll=d.more==="1";render();return}
+  if(d.block){ui.block=d.block;render();return}
+  if(d.alt){var L=ll(ui.block,d.ex),day=L[ui.date]||(L[ui.date]={});day.variant=d.alt;L._lastVariant=d.alt;mark("lift|"+ui.block+"|"+d.ex+"|"+ui.date);save();render();return}
+  if(d.addrun){var dt=$("#newRunDate").value;if(!dt)return;if(!S.runs[dt])S.runs[dt]={date:dt,plan:"Extra",status:"",notes:""};ui.runView="all";mark("run|"+dt);save();render();toast("Run added for "+fmtDate(dt));return}
+  if(d.rest){startRest(Number(d.rest));return}
+  if(b.id==="tstop"){stopRest();return}
+  if(d.copy){copyText(JSON.stringify(buildExport()));return}
+  if(d.share){var txt="Offline tracker logs for Claude:\n"+JSON.stringify(buildExport());
+    if(navigator.share){navigator.share({title:"Training logs",text:txt}).catch(function(){})}else copyText(txt);return}
+  if(d.sent){if(confirm("Mark these changes as sent to Claude?")){S.dirty={};S.lastExport=new Date().toISOString();save();render()}return}
+  if(d.import){doImport($("#importBox").value);return}
+});
+function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){toast("Copied")},function(){fallbackCopy(t)})}else fallbackCopy(t)}
+function fallbackCopy(t){var a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");toast("Copied")}catch(e){toast("Select the text and copy it")}a.remove()}
+function doImport(txt){
+  var o;try{o=JSON.parse(String(txt).trim().replace(/^[^{]*/,""))}catch(e){toast("That doesn't look like a plan update");return}
+  if(!o||o.app!=="alicia-plan"){toast("That doesn't look like a plan update");return}
+  if(o.runs)Object.keys(o.runs).forEach(function(k){var cur=S.runs[k],n=o.runs[k];if(cur&&S.dirty["run|"+k]){cur.plan=n.plan;cur.notes=n.notes}else S.runs[k]=Object.assign({},cur&&cur.status?cur:{},n)});
+  if(o.deleteRuns)o.deleteRuns.forEach(function(k){if(!S.dirty["run|"+k])delete S.runs[k]});
+  if(o.lifts)S.lifts=o.lifts;
+  if(o.settings)S.settings=Object.assign(S.settings,o.settings);
+  if(o.seedVersion)S.seedVersion=o.seedVersion;
+  save();render();toast("Plan updated");
+}
+
+/* ---------- rest timer ---------- */
+var rest={end:0,id:0,ac:null};
+function tick(){var left=Math.max(0,Math.ceil((rest.end-Date.now())/1000));$("#tcount").textContent=Math.floor(left/60)+":"+p2(left%60);
+  if(left<=0){clearInterval(rest.id);$("#timer").classList.add("done");try{var a=rest.ac;[0,.25,.5].forEach(function(dt){var o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start(a.currentTime+dt);o.stop(a.currentTime+dt+.15)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}
+function startRest(s){clearInterval(rest.id);try{var C=window.AudioContext||window.webkitAudioContext;if(C){rest.ac=rest.ac||new C();rest.ac.resume&&rest.ac.resume()}}catch(e){}$("#timer").classList.remove("done");rest.end=Date.now()+s*1000;tick();rest.id=setInterval(tick,250)}
+function stopRest(){clearInterval(rest.id);$("#timer").classList.remove("done");$("#tcount").textContent="0:00"}
+
+/* ---------- start ---------- */
+load();render();
+if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js").catch(function(){})}
+</script>
+</body>
+</html>
