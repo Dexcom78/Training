@@ -70,6 +70,19 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--b
 .hist{font-size:13.5px;color:var(--muted)}.hist b{color:var(--ink);font-weight:600}
 .btn.wide{width:100%}
 .btn[disabled]{opacity:.5}
+:root{--c-run:#0C7473;--c-lift:#9A6200;--c-bjj:#5750D6;--c-mt:#C2410C;--c-hike:#2F7D32}
+@media (prefers-color-scheme:dark){:root{--c-run:#4FCBC8;--c-lift:#F0B84A;--c-bjj:#A5A0FF;--c-mt:#FF9A6A;--c-hike:#7ED68A}}
+.k-run{color:var(--c-run)}.k-lift{color:var(--c-lift)}.k-bjj{color:var(--c-bjj)}.k-mt{color:var(--c-mt)}.k-hike{color:var(--c-hike)}
+.calnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}.calnav b{flex:1;font-size:18px}
+.calnav button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;min-width:40px;height:38px;padding:0 10px;font:600 15px inherit;font-family:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dh{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);text-align:center;padding:4px 0}
+.cd{min-height:60px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:4px 1px;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit}
+.cd .dn{font-size:12px;font-weight:600;color:var(--muted)}.cd .ic{display:flex;flex-wrap:wrap;justify-content:center;gap:1px}.cd .ic i{display:inline-flex}.cd .ic i.plan{opacity:.35}
+.cd.blank{border:0;background:none}.cd.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cd[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}.cd[aria-pressed="true"] .dn,.cd[aria-pressed="true"] .ic i{color:var(--accent-ink)}
+.hist b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -78,7 +91,7 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:12px;background:var(--b
   <nav>
     <button data-tab="runs">Runs</button>
     <button data-tab="strength">Strength</button>
-    <button data-tab="classes">Classes</button>
+    <button data-tab="calendar">Calendar</button>
     <button data-tab="sync">Sync</button>
   </nav>
 </header>
@@ -173,7 +186,7 @@ document.addEventListener("visibilitychange",function(){if(document.visibilitySt
 setInterval(function(){if(document.visibilityState==="visible")doSync()},5*60*1000);
 
 /* ---------- header ---------- */
-var ui={tab:"runs",runView:"todo",showAll:false,block:null,date:todayISO(),classDate:todayISO()};
+var ui={tab:"runs",runView:"todo",showAll:false,block:null,date:todayISO(),classDate:todayISO(),calMonth:todayISO().slice(0,7),calSel:todayISO(),focusRun:null};
 function header(){
   var n=queued(),u=$("#unsynced"),t,cls="pill";
   if(!C.url){t="Not connected";cls+=" on"}
@@ -186,7 +199,8 @@ function header(){
   document.querySelectorAll("nav button").forEach(function(b){b.setAttribute("aria-current",b.dataset.tab===ui.tab)});
   $("#timer").classList.toggle("show",ui.tab==="strength");
 }
-function render(){header();$("#app").innerHTML=ui.tab==="runs"?vRuns():ui.tab==="strength"?vStrength():ui.tab==="classes"?vClasses():vSync()}
+function render(){header();renderBody();if(ui.focusRun){var fe=document.getElementById("run-"+ui.focusRun);ui.focusRun=null;if(fe){fe.classList.add("next");fe.scrollIntoView({block:"center"})}}}
+function renderBody(){$("#app").innerHTML=ui.tab==="runs"?vRuns():ui.tab==="strength"?vStrength():ui.tab==="calendar"?vCalendar():vSync()}
 function editing(){var a=document.activeElement;return a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&a.type!=="checkbox"&&a.type!=="date"}
 function settings(){return {easyCeil:num(D.settings.easyCeil)||140,trigger:num(D.settings.trigger)||150}}
 
@@ -197,7 +211,7 @@ function isRace(r){return /race|50K|30K/i.test(r.plan||"")}
 function inp(id,f,v,attrs){return '<input data-run="'+id+'" data-f="'+f+'" value="'+esc(v)+'" '+attrs+'>'}
 function runCard(r,next){
   var id=r.date,pace=num(r.min)&&num(r.km)?fmtPace(num(r.min)/num(r.km))+"/km":"";
-  var h='<div class="card'+(next?" next":"")+(isRace(r)?" race":"")+'"><div class="row"><span class="date">'+fmtDate(r.date)+'</span>'+(next?'<span class="tag">Next run</span>':"")+'<span class="sp"></span>'+hrTag(r)+
+  var h='<div id="run-'+id+'" class="card'+(next?" next":"")+(isRace(r)?" race":"")+'"><div class="row"><span class="date">'+fmtDate(r.date)+'</span>'+(next?'<span class="tag">Next run</span>':"")+'<span class="sp"></span>'+hrTag(r)+
     '<select data-run="'+id+'" data-f="status" aria-label="Status"><option value=""'+(r.status?"":" selected")+'>Planned</option><option value="done"'+(r.status==="done"?" selected":"")+'>Done</option><option value="skipped"'+(r.status==="skipped"?" selected":"")+'>Skipped</option></select></div>';
   h+='<div class="muted">'+esc(r.plan)+(r.notes?" · "+esc(r.notes):"")+'</div>';
   h+='<div class="grid"><label class="f">Time'+inp(id,"min",fmtDur(r.min),'inputmode="numeric" placeholder="mm:ss" data-t="dur"')+'</label>'+
@@ -288,6 +302,57 @@ function vClasses(){
   return h;
 }
 
+
+/* ---------- calendar ---------- */
+function svg(p){return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'}
+var ICON={run:svg('<circle cx="15" cy="4.5" r="2"/><path d="M13 8.5l-3 3.5-3-1M13 8.5l1.2 4.5 3 2 1 4.5M14.2 13l-3 3-4 1"/>'),lift:svg('<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>'),
+  bjj:svg('<path d="M3 9h18v5H3z"/><path d="M12 14l-3 6M12 14l3 6"/>'),mt:svg('<path d="M7 11V7a4 4 0 014-4h2a4 4 0 014 4v4a5 5 0 01-5 5h-1a5 5 0 01-4-5z"/><path d="M8 16v4h8v-4"/>'),hike:svg('<path d="M3 20l6-11 4 6 3-4 5 9z"/>')};
+var KINDS=[["run","Run"],["lift","Lift"],["bjj","Jiu-jitsu"],["mt","Muay Thai"],["hike","Hike"]];
+var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function dayData(){
+  var days={};function day(d){return days[d]||(days[d]={run:null,planned:null,lifts:{},bjj:false,mt:false,hike:false})}
+  Object.keys(D.runs).forEach(function(k){var r=D.runs[k],o=day(r.date);if(r.status==="done")o.run=r;else if(!r.status)o.planned=r});
+  var titles={};blocks().forEach(function(b){titles[b.id]={title:b.title,order:b.order}});
+  Object.keys(D.lifts).forEach(function(k){var x=D.lifts[k],has=num(x.weight)!=null||truthy(x.done);for(var i=1;i<=6&&!has;i++)if(num(x["s"+i])!=null)has=true;if(!has)return;
+    var o=day(x.date),b=o.lifts[x.block]||(o.lifts[x.block]={title:(titles[x.block]||{}).title||x.block,order:(titles[x.block]||{}).order||99,rows:[]});b.rows.push(x)});
+  Object.keys(D.sessions).forEach(function(k){var s=D.sessions[k],o=day(k);o.bjj=truthy(s.bjj);o.mt=truthy(s.muaythai);o.hike=truthy(s.hike)});
+  return days;
+}
+function calLine(x){
+  var reps=[];for(var i=1;i<=6;i++){var v=num(x["s"+i]);if(v!=null)reps.push(v)}
+  var w=num(x.weight),a=[],sec=/hang|hold|wall sit/i.test(x.exercise||"");
+  if(w!=null&&x.unit!=="bw"&&x.unit!=="reps")a.push(w+" "+x.unit);
+  if(reps.length)a.push(reps.join(" / ")+(sec?" sec":""));
+  if(!a.length)a.push("done");
+  return '<div class="hist"><b>'+esc(x.exercise)+'</b> · '+esc(a.join(" · "))+'</div>';
+}
+function vCalendar(){
+  var days=dayData(),p=ui.calMonth.split("-").map(Number),y=p[0],m=p[1],today=todayISO();
+  var lead=(new Date(y,m-1,1).getDay()+6)%7,dim=new Date(y,m,0).getDate(),cnt={run:0,lift:0,bjj:0,mt:0,hike:0};
+  var cells=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(function(n){return '<div class="dh">'+n+'</div>'}).join("");
+  for(var i=0;i<lead;i++)cells+='<div class="cd blank"></div>';
+  for(var d=1;d<=dim;d++){var ds=y+"-"+p2(m)+"-"+p2(d),o=days[ds],ic="";
+    if(o){if(o.run){ic+='<i class="k-run">'+ICON.run+'</i>';cnt.run++}else if(o.planned&&ds>=today)ic+='<i class="k-run plan">'+ICON.run+'</i>';
+      if(Object.keys(o.lifts).length){ic+='<i class="k-lift">'+ICON.lift+'</i>';cnt.lift++}
+      if(o.bjj){ic+='<i class="k-bjj">'+ICON.bjj+'</i>';cnt.bjj++}if(o.mt){ic+='<i class="k-mt">'+ICON.mt+'</i>';cnt.mt++}if(o.hike){ic+='<i class="k-hike">'+ICON.hike+'</i>';cnt.hike++}}
+    cells+='<button type="button" class="cd'+(ds===today?" today":"")+'" data-day="'+ds+'" aria-pressed="'+(ds===ui.calSel)+'" aria-label="'+fmtDate(ds)+'"><span class="dn">'+d+'</span><span class="ic">'+ic+'</span></button>'}
+  var h='<div class="calnav"><button type="button" data-cal="prev" aria-label="Previous month">&lsaquo;</button><b>'+MONTHS[m-1]+" "+y+'</b><button type="button" data-cal="today">Today</button><button type="button" data-cal="next" aria-label="Next month">&rsaquo;</button></div>';
+  h+='<div class="legend">'+KINDS.map(function(k){return '<span class="tag"><span class="k-'+k[0]+'" style="display:inline-flex;vertical-align:-2px">'+ICON[k[0]]+'</span> '+k[1]+" "+cnt[k[0]]+'</span>'}).join("")+'</div><div class="cal">'+cells+'</div>';
+  var sel=ui.calSel,o2=days[sel]||{lifts:{}},lines="";
+  if(o2.run){var r=o2.run,pc=num(r.min)&&num(r.km)?fmtPace(num(r.min)/num(r.km)):"";
+    lines+='<div><b class="k-run">Run</b> '+esc(r.km)+" km"+(num(r.min)?" in "+fmtDur(r.min):"")+(pc?", "+pc+"/km":"")+(num(r.hr)?", avg HR "+esc(r.hr):"")+(num(r.bgStart)!=null?", sugar "+esc(r.bgStart)+(num(r.bgEnd)!=null?" → "+esc(r.bgEnd):""):"")+'</div>'+
+      (r.notes||r.myNotes?'<div class="muted">'+esc([r.notes,r.myNotes].filter(Boolean).join(" · "))+'</div>':"")+'<button class="btn small" data-gorun="'+esc(r.date)+'" style="margin:6px 0 4px">Open in Runs</button>'}
+  else if(o2.planned)lines+='<div class="muted">Run planned: '+esc(o2.planned.plan)+(o2.planned.notes?" · "+esc(o2.planned.notes):"")+'</div>';
+  Object.keys(o2.lifts).sort(function(a,b){return o2.lifts[a].order-o2.lifts[b].order}).forEach(function(bk){var b=o2.lifts[bk];
+    lines+='<div style="margin-top:8px"><b class="k-lift">'+esc(b.title)+'</b></div>'+b.rows.map(calLine).join("")});
+  ui.classDate=sel;var s=D.sessions[sel]||{};
+  h+='<h2>'+fmtDate(sel)+'</h2><div class="card">'+(lines||'<div class="muted">Nothing logged for this day yet.</div>')+
+    '<div class="row" style="margin-top:8px;gap:14px">'+[["bjj","Jiu-jitsu"],["muaythai","Muay Thai"],["hike","Hike"]].map(function(x){return '<label class="check"><input type="checkbox" data-ses="'+x[0]+'"'+(truthy(s[x[0]])?" checked":"")+'> '+x[1]+'</label>'}).join("")+'</div>'+
+    (truthy(s.hike)?'<div class="grid"><label class="f">Hike km<input type="number" step="any" inputmode="decimal" data-ses="hikeKm" data-t="num" value="'+esc(s.hikeKm==null?"":s.hikeKm)+'"></label><label class="f">Hike time<input inputmode="numeric" placeholder="h:mm:ss" data-ses="hikeMin" data-t="dur" value="'+esc(fmtDur(s.hikeMin))+'"></label></div>':"")+
+    '<textarea placeholder="Class notes, blood sugar, how it felt" data-ses="note">'+esc(s.note||"")+'</textarea></div>';
+  return h;
+}
+
 /* ---------- sync tab ---------- */
 function vSync(){
   var n=queued(),h='<div class="card"><b>'+(C.url?(sync.err?esc(sync.err):n?n+" changes waiting to send":"Everything is saved in your Sheet"):"Connect your Google Sheet")+'</b>'+
@@ -324,6 +389,9 @@ document.addEventListener("click",function(ev){
   if(d.block){ui.block=d.block;render();return}
   if(d.alt){liftEdit(d.ex,{variant:d.alt});saveAll();syncSoon();render();return}
   if(d.addrun){var dt=$("#newRunDate").value;if(!dt)return;if(!D.runs[dt])edit("runs",dt,{plan:"Extra",status:"",notes:""});ui.runView="all";saveAll();syncSoon();render();toast("Run added for "+fmtDate(dt));return}
+  if(d.day){ui.calSel=d.day;render();return}
+  if(d.cal){if(d.cal==="today"){ui.calMonth=todayISO().slice(0,7);ui.calSel=todayISO()}else{var q=ui.calMonth.split("-").map(Number),nd=new Date(q[0],q[1]-1+(d.cal==="next"?1:-1),1);ui.calMonth=nd.getFullYear()+"-"+p2(nd.getMonth()+1)}render();return}
+  if(d.gorun){ui.tab="runs";ui.runView="all";ui.focusRun=d.gorun;render();return}
   if(d.rest){startRest(Number(d.rest));return}
   if(b.id==="tstop"){stopRest();return}
   if(d.syncnow){doSync();return}
