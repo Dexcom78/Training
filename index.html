@@ -131,6 +131,14 @@ details.lib .items{display:grid;gap:6px;margin-top:10px}details.lib.full{border-
 .fig text{font-size:11px;fill:var(--muted)}
 .hbar{display:grid;grid-template-columns:62px 1fr 56px;gap:8px;align-items:center;font-size:13px;margin:4px 0}
 .hbar .t{height:12px;border-radius:99px;background:var(--sunk);overflow:hidden}.hbar .t i{display:block;height:100%;background:var(--c-run);border-radius:99px}
+.tile .v{display:flex;align-items:center;gap:8px}.tile .ti{display:inline-flex;width:34px;height:34px;border-radius:10px;align-items:center;justify-content:center;background:var(--sunk);flex:0 0 34px}
+.runcard{display:block;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:0}
+.runcard .rtop{display:flex;align-items:center;gap:8px;min-height:28px}.runcard .d{font-weight:700;flex:1;white-space:nowrap}
+.runcard .pills{display:flex;gap:6px;flex-wrap:nowrap}.runcard .pills .tag{white-space:nowrap}.runcard .chev{color:var(--muted);padding-left:2px}
+.runcard .rm{margin-top:4px;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.35}.runcard .mx{white-space:nowrap}.runcard .dot{color:var(--muted);font-weight:400}
+.runcard .rp{margin-top:4px;font-size:16px;font-weight:600}
+.runcard .rn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;margin-top:4px;color:var(--muted);font-size:14px;line-height:1.4}
+.runcard[aria-expanded="true"] .rn{-webkit-line-clamp:unset;line-clamp:none;display:block}
 .h2row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 2px 8px}.h2row h2{margin:0}
 select.pillsel{font:600 12px inherit;font-family:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:4px 26px 4px 11px;min-height:0;width:auto;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 13px) 50%,calc(100% - 9px) 50%;background-size:4px 4px;background-repeat:no-repeat}
 .note{font-size:13px;color:var(--muted);margin:8px 2px 0}
@@ -329,9 +337,12 @@ function runForm(r){var id=r.date,pace=num(r.min)&&num(r.km)?fmtPace(num(r.min)/
   '<label class="f">Pace<span id="pace-'+id+'" class="out">'+pace+'</span></label><label class="f">Sugar start'+inp(id,"bgStart",r.bgStart==null?"":r.bgStart,'type="number" step="any" inputmode="decimal" data-t="num"')+'</label><label class="f">Sugar end'+inp(id,"bgEnd",r.bgEnd==null?"":r.bgEnd,'type="number" step="any" inputmode="decimal" data-t="num"')+'</label></div>'+
   shoePick(r)+'<textarea placeholder="How it felt, Moose, food, lows..." data-run="'+id+'" data-f="myNotes">'+esc(r.myNotes||"")+'</textarea>'}
 function shoePick(r){var sl=shoeList();if(sl.length<2)return "";return '<label class="f" style="margin-top:8px">Shoes<select data-run="'+r.date+'" data-f="shoe">'+sl.map(function(sh,i){var v=i?sh.name:"";return '<option value="'+esc(v)+'"'+((r.shoe||"")===v||(i&&r.shoe===sh.name)?" selected":"")+'>'+esc(sh.name)+'</option>'}).join("")+'</select></label>'}
+function metrics(r){var pc=num(r.min)&&num(r.km)?fmtPace(num(r.min)/num(r.km))+"/km":"";return [num(r.km)!=null?esc(r.km)+" km":"",fmtDur(r.min),pc,num(r.hr)?esc(r.hr)+" bpm":""].filter(Boolean).map(function(x){return '<span class="mx">'+x+'</span>'}).join('<span class="dot"> · </span>')}
 function runCard(r,next,missed){
-  var open=ui.openRun===r.date,done=r.status==="done",line=done?runSummary(r):r.status==="skipped"?"Skipped":esc(r.plan)+(r.notes?' <span class="muted">· '+esc(r.notes)+'</span>':"");
-  return '<div id="run-'+r.date+'" class="card'+(next?" next":"")+(isRace(r)?" race":"")+'"><button class="runrow" data-openrun="'+r.date+'" aria-expanded="'+open+'"><span class="d">'+fmtDate(r.date)+'</span><span class="p">'+(next?'<span class="tag" style="margin-right:6px">Next</span>':"")+line+(done&&(r.notes||r.myNotes)?'<div class="muted">'+esc([r.notes,r.myNotes].filter(Boolean).join(" · "))+'</div>':"")+'</span>'+(done?hrTag(r)+garminTag(r):"")+'<span class="chev">'+(open?"⌃":"›")+'</span></button>'+(missed&&!open?'<div class="quick"><button class="btn small" data-openrun="'+r.date+'">I ran it</button><button class="btn small" data-skip="'+r.date+'">I skipped it</button></div>':"")+(open?runForm(r):"")+'</div>';
+  var open=ui.openRun===r.date,done=r.status==="done",pills=(next?'<span class="tag">Next</span>':"")+(done?hrTag(r)+garminTag(r):"")+(r.status==="skipped"?'<span class="tag">Skipped</span>':"");
+  var main=done?'<div class="rm">'+metrics(r)+'</div>':r.status==="skipped"?"":'<div class="rp">'+esc(r.plan)+'</div>';
+  var note=done?[r.notes,r.myNotes].filter(Boolean).join(" · "):r.notes||"";
+  return '<div id="run-'+r.date+'" class="card'+(next?" next":"")+(isRace(r)?" race":"")+'"><button class="runcard" data-openrun="'+r.date+'" aria-expanded="'+open+'"><span class="rtop"><span class="d">'+fmtDate(r.date)+'</span><span class="pills">'+pills+'</span><span class="chev">'+(open?"⌃":"›")+'</span></span>'+main+(note?'<span class="rn">'+esc(note)+'</span>':"")+'</button>'+(missed&&!open?'<div class="quick"><button class="btn small" data-openrun="'+r.date+'">I ran it</button><button class="btn small" data-skip="'+r.date+'">I skipped it</button></div>':"")+(open?runForm(r):"")+'</div>';
 }
 function vRuns(){
   var t=todayISO(),all=Object.keys(D.runs).sort().map(function(k){return D.runs[k]});
@@ -445,13 +456,14 @@ function vMore(){
   var h='<div class="seg" role="group" aria-label="More">'+[["progress","Progress"],["sync","Sync"]].map(function(x){return '<button data-mv="'+x[0]+'" aria-pressed="'+(ui.moreView===x[0])+'">'+x[1]+'</button>'}).join("")+'</div>';
   return h+(ui.moreView==="progress"?vProgress():vSync());
 }
+function ti(k){return '<span class="ti k-'+k+'">'+svg(P[k],20)+'</span>'}
 function pl(n,a,b){return n+'</div><div class="l">'+(n===1?a:b)}
 function periodStart(p){var t=todayISO();return p==="month"?t.slice(0,8)+"01":p==="ytd"?t.slice(0,5)+"01-01":weekStart(t)}
 function sel(id,cur,opts){return '<select class="pillsel" id="'+id+'" aria-label="Show">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===cur?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select>'}
 function active(o){return o&&(o.run||Object.keys(o.lifts).length||o.bjj||o.mt||o.hike||(o.mob&&o.mob.length))}
-function streakLine(days){
+function streakLine(days,H){var hd={};H.runs.forEach(function(r){hd[r.date]=1});Object.keys(H.other).forEach(function(d){hd[d]=1});
   var ws=weekStart(todayISO()),n=0,k=0;
-  function weekOn(a){for(var i=0;i<7;i++)if(active(days[addDays(a,i)]))return true;return false}
+  function weekOn(a){for(var i=0;i<7;i++){var d=addDays(a,i);if(active(days[d])||hd[d])return true}return false}
   if(!weekOn(ws))k=1; // this week not started yet: count from last week
   while(weekOn(addDays(ws,-7*(k+n))))n++;
   var last=Object.keys(D.sessions).filter(function(d){return d<=todayISO()&&mobDone(d).length}).sort().pop(),ago="none logged yet";
@@ -460,14 +472,16 @@ function streakLine(days){
 }
 function shoeList(){try{var a=JSON.parse(D.settings.shoes||"[]");return Array.isArray(a)?a.filter(function(x){return x&&x.name&&!truthy(x.retired)}):[]}catch(e){return []}}
 function shoeKm(sh,list,runs){var def=list[0]&&list[0].name;return (num(sh.startKm)||0)+runs.reduce(function(a,r){var who=r.shoe||def;return a+(who===sh.name&&(!sh.since||r.date>=sh.since)?num(r.km)||0:0)},0)}
+function history(){try{var h=JSON.parse(D.settings.history||"null");if(h&&h.runs)return {runs:h.runs.map(function(x){return {date:x[0],km:x[1],min:x[2],elev:x[3],hr:x[4],status:"done",hist:true}}),other:h.other||{}}}catch(e){}return {runs:[],other:{}}}
 function vProgress(){
-  var t=todayISO(),ws=weekStart(t),runs=Object.keys(D.runs).map(function(k){return D.runs[k]}).filter(function(r){return r.status==="done"});
+  var t=todayISO(),ws=weekStart(t),H=history(),runs=Object.keys(D.runs).map(function(k){return D.runs[k]}).filter(function(r){return r.status==="done"}).concat(H.runs);
   ui.period=ui.period||"week";ui.metric=ui.metric||"km";
   var ps=periodStart(ui.period),pr=runs.filter(function(r){return r.date>=ps&&r.date<=t}),pkm=pr.reduce(function(a,r){return a+(num(r.km)||0)},0);
-  var days=dayData(),nLift=0,nClass=0,nMob=0;Object.keys(days).forEach(function(d){if(d<ps||d>t)return;var o=days[d];if(Object.keys(o.lifts).length)nLift++;if(o.bjj)nClass++;if(o.mt)nClass++;if(o.mob.length)nMob++});
+  var days=dayData(),nLift=0,nClass=0,nMob=0;Object.keys(H.other).forEach(function(d){if(H.other[d]==="l"&&d>=ps&&d<=t&&!(days[d]&&Object.keys(days[d].lifts).length))nLift++});
+  Object.keys(days).forEach(function(d){if(d<ps||d>t)return;var o=days[d];if(Object.keys(o.lifts).length)nLift++;if(o.bjj)nClass++;if(o.mt)nClass++;if(o.mob.length)nMob++});
   var label={week:"This week",month:"This month",ytd:"This year"}[ui.period];
   var h='<div class="h2row"><h2>'+label+'</h2>'+sel("periodPick",ui.period,[["week","This Week"],["month","This Month"],["ytd","YTD"]])+'</div>'+
-    '<div class="tiles"><div class="tile"><div class="v k-run">'+pkm.toFixed(1)+'</div><div class="l">km · '+pr.length+(pr.length===1?' run':' runs')+'</div></div><div class="tile"><div class="v k-lift">'+pl(nLift,'lifting day','lifting days')+'</div></div><div class="tile"><div class="v k-bjj">'+pl(nClass,'class','classes')+'</div></div><div class="tile"><div class="v k-mob">'+pl(nMob,'mobility day','mobility days')+'</div></div></div>'+streakLine(days);
+    '<div class="tiles"><div class="tile"><div class="v k-run">'+ti("run")+pkm.toFixed(1)+'</div><div class="l">km · '+pr.length+(pr.length===1?' run':' runs')+'</div></div><div class="tile"><div class="v k-lift">'+ti("lift")+pl(nLift,'lifting day','lifting days')+'</div></div><div class="tile"><div class="v k-bjj">'+ti("bjj")+pl(nClass,'class','classes')+'</div></div><div class="tile"><div class="v k-mob">'+ti("mob")+pl(nMob,'mobility day','mobility days')+'</div></div></div>'+streakLine(days,H);
   // weekly bars: distance or climb
   var weeks=[];for(var k=9;k>=0;k--){var a=addDays(ws,-7*k),b=addDays(a,6),km=0,el=0,lg=0;runs.forEach(function(r){if(r.date>=a&&r.date<=b){km+=num(r.km)||0;el+=num(r.elev)||0;lg=Math.max(lg,num(r.min)||0)}});weeks.push({a:a,km:km,el:el,lg:lg})}
   while(weeks.length>4&&!weeks[0].km)weeks.shift();
