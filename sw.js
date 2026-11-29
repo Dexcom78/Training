@@ -1,5 +1,5 @@
 // Offline cache for the training app. Bump VERSION when files change.
-const VERSION = "trail-training-v6";
+const VERSION = "trail-training-v7";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
