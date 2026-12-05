@@ -571,20 +571,23 @@ var sync={busy:false,err:"",timer:0};
 function syncSoon(ms){clearTimeout(sync.timer);sync.timer=setTimeout(doSync,ms==null?2500:ms)}
 function vals(o){return Object.keys(o).map(function(k){return o[k]})}
 function doSync(){
-  if(sync.busy||!C.url||!C.token)return header();
-  if(!navigator.onLine){sync.err="";return header()}
-  sync.busy=true;sync.err="";header();
+  if(!C.url||!C.token)return header();
+  if(sync.busy&&Date.now()-sync.started<35000)return header(); // a request lost when the phone slept never answers: start a fresh one
+  if(!navigator.onLine){sync.busy=false;sync.err="";return header()}
+  var my=sync.id=(sync.id||0)+1,ac=window.AbortController?new AbortController():null,kill=setTimeout(function(){if(ac)ac.abort()},30000);
+  sync.busy=true;sync.started=Date.now();sync.err="";header();
   var sent={runs:Object.assign({},Q.runs),lifts:Object.assign({},Q.lifts),sessions:Object.assign({},Q.sessions)};
   var n=Object.keys(sent.runs).length+Object.keys(sent.lifts).length+Object.keys(sent.sessions).length;
-  var req=n?fetch(C.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:C.token,runs:vals(sent.runs),lifts:vals(sent.lifts),sessions:vals(sent.sessions)})})
-           :fetch(C.url+(C.url.indexOf("?")<0?"?":"&")+"token="+encodeURIComponent(C.token)+"&t="+Date.now());
-  req.then(function(r){return r.json()}).then(function(res){
+  var opt=ac?{signal:ac.signal}:{};
+  var req=n?fetch(C.url,Object.assign({method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"}},opt,{body:JSON.stringify({token:C.token,runs:vals(sent.runs),lifts:vals(sent.lifts),sessions:vals(sent.sessions)})}))
+           :fetch(C.url+(C.url.indexOf("?")<0?"?":"&")+"token="+encodeURIComponent(C.token)+"&t="+Date.now(),opt);
+  req.then(function(r){return r.json()}).then(function(res){clearTimeout(kill);if(my!==sync.id)return;
     if(!res||!res.ok)throw new Error(res&&res.error==="bad passcode"?"Passcode doesn't match the script":"The Sheet didn't answer properly");
     ["runs","lifts","sessions"].forEach(function(k){Object.keys(sent[k]).forEach(function(id){if(Q[k][id]&&Q[k][id].updated===sent[k][id].updated)delete Q[k][id]})});
     var fresh=fromServer(res);
     ["runs","lifts","sessions"].forEach(function(k){Object.keys(Q[k]).forEach(function(id){if(Q[k][id]._delete)delete fresh[k][id];else fresh[k][id]=Object.assign({},fresh[k][id]||{},Q[k][id])})});
     D=fresh;sync.busy=false;saveAll();if(!editing())render();
-  }).catch(function(e){sync.busy=false;sync.err=String(e&&e.message||e);if(/Failed to fetch|NetworkError|Load failed/i.test(sync.err))sync.err="Couldn't reach the Sheet";header()});
+  }).catch(function(e){clearTimeout(kill);if(my!==sync.id)return;sync.busy=false;sync.err=String(e&&e.message||e);if(/Failed to fetch|NetworkError|Load failed|abort/i.test(sync.err))sync.err="Couldn't reach the Sheet";header()});
 }
 addEventListener("online",function(){syncSoon(500)});
 document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")syncSoon(300)});
